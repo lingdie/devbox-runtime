@@ -47,6 +47,13 @@ assert_command() {
   command -v "$command_name" >/dev/null 2>&1 || fail "missing command: $command_name"
 }
 
+assert_env_equals() {
+  local name="$1"
+  local expected="$2"
+  local actual="${!name:-}"
+  [ "$actual" = "$expected" ] || fail "$name is '$actual', expected '$expected'"
+}
+
 print_runtime_context() {
   log "runtime context"
   printf 'runtime_path=%s\n' "$RUNTIME_PATH"
@@ -468,13 +475,30 @@ check_python_runtime() {
 }
 
 check_java_runtime() {
+  local expected_version="$1"
   assert_command java
   assert_command javac
-  javac --version | grep 'javac 17' >/dev/null || fail "javac is not 17"
-  java -version 2>&1 | grep '17' >/dev/null || fail "java is not 17"
+  javac -version 2>&1 | grep "javac $expected_version" >/dev/null || fail "javac is not $expected_version"
+  java -version 2>&1 | grep "$expected_version" >/dev/null || fail "java is not $expected_version"
   java -XshowSettings:properties -version 2>&1 | grep 'file.encoding = UTF-8' >/dev/null || fail "Java file.encoding is not UTF-8"
   assert_file "$PROJECT_DIR/HelloWorld.java"
   require_zh_maven_mirror
+}
+
+check_java8_runtime() {
+  check_java_runtime 1.8.0_492
+  assert_command mvn
+  java -version 2>&1 | grep 'Temurin' >/dev/null || fail "Java vendor is not Temurin"
+  mvn -version | grep 'Apache Maven 3.9.16' >/dev/null || fail "Maven is not 3.9.16"
+  mvn -version | grep 'Java version: 1.8.0_492' >/dev/null || fail "Maven is not using Java 1.8.0_492"
+}
+
+check_java_openjdk25_runtime() {
+  check_java_runtime 25.0.4.1
+  assert_command mvn
+  java -version 2>&1 | grep 'Temurin' >/dev/null || fail "Java vendor is not Temurin"
+  mvn -version | grep 'Apache Maven 3.9.16' >/dev/null || fail "Maven is not 3.9.16"
+  mvn -version | grep 'Java version: 25.0.4.1' >/dev/null || fail "Maven is not using Java 25.0.4.1"
 }
 
 check_c_runtime() {
@@ -518,6 +542,12 @@ check_nginx_runtime() {
   fi
 }
 
+check_java_nginx_private_runtime() {
+  check_java_runtime 17
+  check_nginx_runtime
+  assert_file "$PROJECT_DIR/nginx.conf"
+}
+
 check_nest_runtime() {
   check_node_runtime 20
   assert_command nest
@@ -555,15 +585,27 @@ check_sandbox_runtime() {
   assert_command bun
   assert_command rg
   assert_command bwrap
+  assert_command railpack
+  railpack --version >/dev/null
+  railpack schema >/dev/null
   assert_file /etc/s6-overlay/s6-rc.d/codex-gateway/run
+  if [ "$RUNTIME_PATH" = "frameworks/sandbox/v1" ]; then
+    assert_command gh
+    assert_command versitygw
+    versitygw --version >/dev/null
+    assert_file /etc/s6-overlay/s6-rc.d/versitygw/run
+    assert_file /etc/s6-overlay/s6-rc.d/versitygw/finish
+    assert_dir "${CODEX_GATEWAY_CWD:-$WORKSPACE_DIR}/.versitygw-s3/kaniko-contexts/contexts"
+    assert_env_equals AWS_ACCESS_KEY_ID admin
+    assert_env_equals AWS_REGION sealos-internal
+    assert_env_equals S3_ENDPOINT http://127.0.0.1:1319
+    assert_env_equals S3_FORCE_PATH_STYLE true
+    assert_env_equals KANIKO_CONTEXT_S3_BASE s3://kaniko-contexts/contexts
+  fi
   if [ "$RUNTIME_PATH" = "frameworks/sandbox/fastgpt" ]; then
-    assert_command code-server
-    [ "${CODE_SERVER_BIND_ADDR:-}" = "0.0.0.0:1318" ] || fail "CODE_SERVER_BIND_ADDR default should be 0.0.0.0:1318"
-    assert_file /etc/s6-overlay/s6-rc.d/code-server/run
-    assert_file /etc/s6-overlay/s6-rc.d/code-server/finish
-    grep -Fq 'CODE_SERVER_PASSWORD=${DEVBOX_JWT_SECRET:-}' /etc/s6-overlay/s6-rc.d/code-server/run || fail "code-server password should come from DEVBOX_JWT_SECRET"
-    grep -Fq 'export PASSWORD="$CODE_SERVER_PASSWORD"' /etc/s6-overlay/s6-rc.d/code-server/run || fail "code-server should export PASSWORD"
-    grep -q -- '--auth password' /etc/s6-overlay/s6-rc.d/code-server/run || fail "code-server should require password auth"
+    assert_executable /usr/local/bin/fastgpt-ide-agent
+    assert_file /etc/s6-overlay/s6-rc.d/fastgpt-ide-agent/run
+    assert_file /etc/s6-overlay/s6-rc.d/fastgpt-ide-agent/finish
   fi
   require_zh_npm_mirror
   require_zh_pip_mirror
@@ -574,6 +616,9 @@ check_runtime_specifics() {
   case "$RUNTIME_PATH" in
     operating-systems/anolis/23.4)
       check_os_runtime anolis
+      ;;
+    operating-systems/fedora/44)
+      check_os_runtime fedora
       ;;
     operating-systems/debian/12.6)
       check_os_runtime debian
@@ -601,7 +646,16 @@ check_runtime_specifics() {
       check_go_runtime 1.23.0
       ;;
     languages/java/openjdk17)
-      check_java_runtime
+      check_java_runtime 17
+      ;;
+    languages/java/openjdk8)
+      check_java8_runtime
+      ;;
+    languages/java/openjdk25)
+      check_java_openjdk25_runtime
+      ;;
+    languages/java/openjdk17-nginx-private)
+      check_java_nginx_private_runtime
       ;;
     languages/net/8.0)
       check_dotnet_runtime 8

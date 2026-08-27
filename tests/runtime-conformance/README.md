@@ -41,6 +41,9 @@ Runtime-specific checks:
 | `languages/go/1.22.5` | exact Go version, matching `GOARCH`, prebuilt binary, `GOPROXY` for `zh_CN`, writable Go cache, root/devbox entrypoint order |
 | `languages/go/1.23.0` | exact Go version, matching `GOARCH`, prebuilt binary, `GOPROXY` for `zh_CN`, writable Go cache, root/devbox entrypoint order |
 | `languages/java/openjdk17` | Java/Javac 17, UTF-8, Maven mirror for `zh_CN`, root/devbox entrypoint order |
+| `languages/java/openjdk17-nginx-private` | Java/Javac 17, Maven mirror for `zh_CN`, Nginx 1.22.1 config/runtime paths, project proxy config, root/devbox entrypoint order |
+| `languages/java/openjdk8` | Temurin Java/Javac 1.8.0_492, UTF-8, Maven 3.9.16, Maven mirror for `zh_CN`, root/devbox entrypoint order |
+| `languages/java/openjdk25` | Temurin Java/Javac 25.0.4.1+1, UTF-8, Maven 3.9.16, Maven mirror for `zh_CN`, root/devbox entrypoint order |
 | `languages/net/8.0` | .NET 8 prefix, Tencent NuGet mirror for `zh_CN`, no `nuget.org` or unreachable Azure China source for `zh_CN`, root/devbox entrypoint order |
 | `languages/net/10.0` | .NET 10 prefix, Tencent NuGet mirror for `zh_CN`, no `nuget.org` or unreachable Azure China source for `zh_CN`, root/devbox entrypoint order |
 | `languages/node.js/18` | Node 18, npm/yarn/pnpm, npm mirror for `zh_CN`, root/devbox entrypoint order |
@@ -55,5 +58,5 @@ Runtime-specific checks:
 | `frameworks/nest.js/v11` | Node 20, Nest CLI, npm mirror for `zh_CN`, build output, root/devbox entrypoint order |
 | `frameworks/nginx/1.22.1` | Nginx 1.22.1, config test, `/tmp/nginx-devbox` runtime paths, no distro default include pollution, root/devbox entrypoint order |
 | `frameworks/openclaw/latest` | Node 22, OpenClaw, Clawhub, Bun, npm mirror for `zh_CN`, safe `.env.example`, root/devbox entrypoint order |
-| `frameworks/sandbox/v1` | workspace ownership, codex-gateway, Codex CLI, Node/npm, Python/pip, kubectl, helm, bun, ripgrep, bubblewrap, npm/pip mirrors for `zh_CN` |
-| `frameworks/sandbox/fastgpt` | `v1` checks plus code-server binary, default `CODE_SERVER_BIND_ADDR=0.0.0.0:1318`, `DEVBOX_JWT_SECRET` password auth, and s6 service registration |
+| `frameworks/sandbox/v1` | workspace ownership, codex-gateway, Codex CLI, Node/npm, Python/pip, kubectl, helm, gh, bun, ripgrep, bubblewrap, Railpack CLI, VersityGW POSIX S3 context service, npm/pip mirrors for `zh_CN` |
+| `frameworks/sandbox/fastgpt` | common sandbox checks plus fastgpt-ide-agent binary and s6 service registration |
